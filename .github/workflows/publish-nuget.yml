@@ -44,12 +44,17 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-          # Commit kể từ tag TRƯỚC (giữ prefix 'v' cho git)
-          LAST_TAG=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || true)
+          # Commit kể từ tag TRƯỚC (giữ prefix 'v' cho git).
+          # Bỏ qua tag của chính bản đang phát hành (khi chạy từ tag thủ công hoặc re-run).
+          LAST_TAG=$(git describe --tags --match "v[0-9]*" --exclude "v$VERSION" --abbrev=0 2>/dev/null || true)
+
+          # Chỉ lấy commit thực sự thay đổi nội dung gói VietQR.Core (bỏ merge commit
+          # và các commit chỉ sửa API / Deeplink client / tài liệu repo).
+          PKG_PATHS=(src/VietQR.Core docs/image)
           if [ -n "$LAST_TAG" ] && git rev-list "$LAST_TAG..HEAD" >/dev/null 2>&1; then
-            LOG=$(git log "$LAST_TAG..HEAD" --max-count=30 --pretty=format:'%s%n%h')
+            LOG=$(git log "$LAST_TAG..HEAD" --no-merges --max-count=30 --pretty=format:'%s%n%h' -- "${PKG_PATHS[@]}")
           else
-            LOG=$(git log --max-count=5 --pretty=format:'%s%n%h')
+            LOG=$(git log --no-merges --max-count=5 --pretty=format:'%s%n%h' -- "${PKG_PATHS[@]}")
           fi
 
           VERSION="$VERSION" LOG="$LOG" python3 - <<'PY'
