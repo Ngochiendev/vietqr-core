@@ -276,17 +276,17 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label for="amount" class="block text-xs font-medium text-slate-600 mb-1.5">
-                      Số tiền (VNĐ) <span class="text-rose-500">*</span>
+                      Số tiền (VNĐ) <span class="text-slate-400 font-normal">(tùy chọn)</span>
                     </label>
-                    <input type="number" id="amount" value="5000" min="1" max="9999999999999" required
-                           placeholder="5000" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm transition">
+                    <input type="number" id="amount" value="5000" min="1" max="9999999999999"
+                           placeholder="Bỏ trống để tạo mã QR tĩnh" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm transition">
                     <span id="amount-formatted" class="text-xs text-slate-500 font-medium mt-1 inline-block">5.000 đ</span>
                   </div>
                   <div>
                     <label for="description" class="block text-xs font-medium text-slate-600 mb-1.5">
-                      Nội dung chuyển khoản <span class="text-rose-500">*</span>
+                      Nội dung chuyển khoản <span class="text-slate-400 font-normal">(tùy chọn)</span>
                     </label>
-                    <input type="text" id="description" value="thanh toan don hang" maxlength="95" required
+                    <input type="text" id="description" value="thanh toan don hang" maxlength="95"
                            placeholder="Tối đa 95 ký tự" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm transition">
                   </div>
                 </div>

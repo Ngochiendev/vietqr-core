@@ -39,8 +39,8 @@ public class QrCodesController : ControllerBase
     /// </remarks>
     /// <param name="bankBin">Mã BIN ngân hàng thụ hưởng gồm đúng 6 chữ số (Mục 5.2.3.2 NAPAS).</param>
     /// <param name="accountNo">Số tài khoản, số thẻ hoặc tài khoản định danh (tối đa 25 ký tự).</param>
-    /// <param name="amount">Số tiền VNĐ, số nguyên dương tối đa 13 chữ số (Tag 54).</param>
-    /// <param name="description">Nội dung thanh toán, tối đa 95 ký tự (Tag 62.08).</param>
+    /// <param name="amount">Số tiền VNĐ, số nguyên dương tối đa 13 chữ số (Tag 54, tùy chọn - bỏ trống để tạo mã QR tĩnh).</param>
+    /// <param name="description">Nội dung thanh toán, tối đa 95 ký tự (Tag 62.08, tùy chọn).</param>
     /// <param name="accountName">Tên chủ tài khoản hiển thị trên mẫu thẻ (tùy chọn).</param>
     /// <param name="template">Mẫu thẻ: compact (mặc định), qr_only hoặc print.</param>
     /// <param name="serviceType">account - QRIBFTTA (mặc định) hoặc card - QRIBFTTC.</param>
@@ -123,8 +123,8 @@ public class QrCodesController : ControllerBase
     /// </remarks>
     /// <param name="bankBin">Mã BIN ngân hàng thụ hưởng gồm đúng 6 chữ số (Mục 5.2.3.2 NAPAS).</param>
     /// <param name="accountNo">Số tài khoản, số thẻ hoặc tài khoản định danh (tối đa 25 ký tự).</param>
-    /// <param name="amount">Số tiền VNĐ, số nguyên dương tối đa 13 chữ số (Tag 54).</param>
-    /// <param name="description">Nội dung thanh toán, tối đa 95 ký tự (Tag 62.08).</param>
+    /// <param name="amount">Số tiền VNĐ, số nguyên dương tối đa 13 chữ số (Tag 54, tùy chọn - bỏ trống để tạo mã QR tĩnh).</param>
+    /// <param name="description">Nội dung thanh toán, tối đa 95 ký tự (Tag 62.08, tùy chọn).</param>
     /// <param name="accountName">Tên chủ tài khoản hiển thị trên mẫu thẻ (tùy chọn).</param>
     /// <param name="template">Mẫu thẻ: compact (mặc định), qr_only hoặc print.</param>
     /// <param name="serviceType">account - QRIBFTTA (mặc định) hoặc card - QRIBFTTC.</param>
@@ -354,13 +354,11 @@ public class QrCodesController : ControllerBase
         var missingParams = new List<string>();
         if (string.IsNullOrWhiteSpace(req.BankBin)) missingParams.Add("bankBin");
         if (string.IsNullOrWhiteSpace(req.AccountNo)) missingParams.Add("accountNo");
-        if (string.IsNullOrWhiteSpace(req.Amount)) missingParams.Add("amount");
-        if (string.IsNullOrWhiteSpace(req.Description)) missingParams.Add("description");
 
         if (missingParams.Count > 0)
         {
             return (string.Empty, null!, string.Empty, BadRequest(ApiResponse<object>.Error("01",
-                $"Thiếu tham số bắt buộc: {string.Join(", ", missingParams)}. Yêu cầu truyền đủ cả 4 tham số: bankBin, accountNo, amount, description.")));
+                $"Thiếu tham số bắt buộc: {string.Join(", ", missingParams)}. Yêu cầu truyền đủ 2 tham số: bankBin, accountNo (amount, description là tùy chọn).")));
         }
 
         var cleanTemplate = string.IsNullOrWhiteSpace(req.Template) ? "compact" : req.Template.Trim().ToLowerInvariant();
@@ -370,13 +368,19 @@ public class QrCodesController : ControllerBase
                 $"Template '{req.Template}' không hợp lệ. Chỉ hỗ trợ 3 mẫu: 'compact', 'qr_only' hoặc 'print'.")));
         }
 
-        var trimmedAmount = req.Amount.Trim();
-        if (!trimmedAmount.All(c => c >= '0' && c <= '9') || trimmedAmount.Length > 13 || !long.TryParse(trimmedAmount, out var val) || val <= 0)
+        // Số tiền là tùy chọn: bỏ trống => mã QR tĩnh (Tag 01 = "11", không có Tag 54).
+        long? amountValue = null;
+        var trimmedAmount = req.Amount?.Trim() ?? string.Empty;
+        if (trimmedAmount.Length > 0)
         {
-            return (string.Empty, null!, string.Empty, BadRequest(ApiResponse<object>.Error("02",
-                "Invalid amount - Trường chỉ nhập số, tối đa 13 kí tự")));
+            if (!trimmedAmount.All(c => c >= '0' && c <= '9') || trimmedAmount.Length > 13 || !long.TryParse(trimmedAmount, out var val) || val <= 0)
+            {
+                return (string.Empty, null!, string.Empty, BadRequest(ApiResponse<object>.Error("02",
+                    "Invalid amount - Trường chỉ nhập số, tối đa 13 kí tự")));
+            }
+            amountValue = val;
         }
-        var cleanAmount = val.ToString();
+        var cleanAmount = amountValue?.ToString() ?? string.Empty;
 
         var cleanBin = req.BankBin.Trim();
         if (cleanBin.Length != 6 || !cleanBin.All(c => c >= '0' && c <= '9'))
@@ -392,7 +396,8 @@ public class QrCodesController : ControllerBase
                 $"Số tài khoản/thẻ 'accountNo' không hợp lệ. Tối đa 25 ký tự theo chuẩn NAPAS (nhận được {cleanAccountNo.Length} ký tự).")));
         }
 
-        var cleanDescription = req.Description.Trim();
+        // Nội dung là tùy chọn: bỏ trống => không sinh Tag 62.08.
+        var cleanDescription = req.Description?.Trim() ?? string.Empty;
         if (cleanDescription.Length > 95)
         {
             return (string.Empty, null!, string.Empty, BadRequest(ApiResponse<object>.Error("03",
@@ -447,8 +452,8 @@ public class QrCodesController : ControllerBase
             BankBin = cleanBin,
             AccountNo = cleanAccountNo,
             AccountName = req.AccountName?.Trim(),
-            Amount = val,
-            Description = cleanDescription,
+            Amount = amountValue,
+            Description = cleanDescription.Length > 0 ? cleanDescription : null,
             BankFullName = bankInfo.Name,
             ServiceType = resolvedServiceType
         };
