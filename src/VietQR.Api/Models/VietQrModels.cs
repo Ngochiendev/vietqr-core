@@ -22,18 +22,18 @@ public class VietQrGenerateRequest
     public string AccountNo { get; set; } = string.Empty;
 
     /// <summary>
-    /// Số tiền thanh toán (VNĐ). Số nguyên dương, tối đa 13 chữ số.
+    /// Số tiền thanh toán (VNĐ). Số nguyên dương, tối đa 13 chữ số. Tùy chọn: bỏ trống để tạo mã QR tĩnh.
     /// </summary>
     /// <example>50000</example>
     [JsonPropertyName("amount")]
-    public string Amount { get; set; } = string.Empty;
+    public string? Amount { get; set; }
 
     /// <summary>
-    /// Nội dung thanh toán / chuyển khoản (tối đa 95 ký tự theo chuẩn EMVCo Tag 62.08).
+    /// Nội dung thanh toán / chuyển khoản (tùy chọn, tối đa 95 ký tự theo chuẩn EMVCo Tag 62.08).
     /// </summary>
     /// <example>Thanh toan don hang</example>
     [JsonPropertyName("description")]
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
 
     /// <summary>
     /// Tên chủ tài khoản người thụ hưởng (tùy chọn, hiển thị khi dùng mẫu 'print').
